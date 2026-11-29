@@ -1,0 +1,96 @@
+{
+  "tree": [
+    {
+      "id": "0",
+      "title": "",
+      "children": [
+        {
+          "id": "1",
+          "title": "书签栏",
+          "children": [
+            {
+              "id": "10",
+              "title": "ReadingList",
+              "children": [
+                {
+                  "id": "101",
+                  "title": "Chrome Extensions: Bookmarks API",
+                  "url": "https://developer.chrome.com/docs/extensions/reference/api/bookmarks",
+                  "dateAdded": 1795996800000,
+                  "parentId": "10"
+                },
+                {
+                  "id": "102",
+                  "title": "Lucide: Accessibility",
+                  "url": "https://lucide.dev/guide/advanced/accessibility",
+                  "dateAdded": 1795910400000,
+                  "parentId": "10"
+                }
+              ]
+            },
+            {
+              "id": "20",
+              "title": "Design",
+              "children": [
+                {
+                  "id": "21",
+                  "title": "Icon",
+                  "children": [
+                    {
+                      "id": "201",
+                      "title": "Lucide icons",
+                      "url": "https://lucide.dev/icons/",
+                      "parentId": "21",
+                      "dateAdded": 1795824000000
+                    }
+                  ]
+                },
+                {
+                  "id": "22",
+                  "title": "Component",
+                  "children": [
+                    {
+                      "id": "202",
+                      "title": "Radix Primitives",
+                      "url": "https://www.radix-ui.com/primitives",
+                      "parentId": "22",
+                      "dateAdded": 1795737600000
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "30",
+              "title": "Gadget",
+              "children": [
+                {
+                  "id": "31",
+                  "title": "skills",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "readingFolder": "10",
+  "meta": {
+    "101": {
+      "zhTitle": "Chrome 扩展：书签 API",
+      "tags": [
+        "书签",
+        "Chrome"
+      ]
+    },
+    "102": {
+      "zhTitle": "Lucide：无障碍使用指南",
+      "tags": [
+        "图标",
+        "无障碍"
+      ]
+    }
+  }
+}

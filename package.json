@@ -1,0 +1,14 @@
+{
+ "name":"shelf-chrome",
+ "version":"0.1.5",
+ "private":true,
+ "type":"module",
+ "description":"A personal Chrome new tab with a reading queue, local bookmark search and optional AI classification.",
+ "scripts":{
+  "test":"node --test tests/*.test.mjs",
+  "check":"node scripts/check.mjs",
+  "preview":"node scripts/preview.mjs",
+  "package":"node scripts/package.mjs"
+ },
+ "engines":{"node":">=22"}
+}

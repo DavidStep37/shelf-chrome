@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+preview-data.json
+**/preview-data.json
+*.log
+*.bak
+.hallmark/
+work/
+dev-motion.js
+dev-motion.css
+Bookmarks*
+EncryptedBookmarks*

@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "拾页 Shelf",
+  "version": "0.1.5",
+  "description": "阅读清单、即时收藏检索，以及遵循个人分类体系的收藏建议。",
+  "permissions": [
+    "bookmarks",
+    "storage",
+    "activeTab",
+    "scripting",
+    "alarms"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "action": {
+    "default_title": "收藏到拾页",
+    "default_popup": "popup.html"
+  },
+  "options_page": "settings.html",
+  "icons": {
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
