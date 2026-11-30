@@ -1,1 +1,32 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>收藏到拾页</title><link rel="stylesheet" href="styles.css"></head><body class="popup"><header class="topbar"><span>收藏</span><button id="settings" class="text-button">设置</button></header><main><h1 id="page-title">正在读取当前页面…</h1><p id="page-url" class="url"></p><section class="suggestion"><strong id="suggested-folder">正在匹配目录…</strong><p id="reason">先用本地规则匹配，AI 配置后会进一步判断。</p></section><div class="field"><label for="target-folder">存放位置</label><select id="target-folder" aria-label="存放位置"></select></div><div class="settings-actions"><button id="save" class="primary" disabled>收藏到这里</button><button id="ai" disabled>AI 建议</button></div><p id="status" class="message" role="status"></p></main><script type="module" src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>收藏到拾页</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="popup">
+    <header class="topbar">
+      <span>收藏</span><button id="settings" class="text-button">设置</button>
+    </header>
+    <main>
+      <h1 id="page-title">正在读取当前页面…</h1>
+      <p id="page-url" class="url"></p>
+      <section class="suggestion">
+        <strong id="suggested-folder">正在匹配目录…</strong>
+        <p id="reason">先用本地规则匹配，AI 配置后会进一步判断。</p>
+      </section>
+      <div class="field">
+        <label for="target-folder">存放位置</label
+        ><select id="target-folder" aria-label="存放位置"></select>
+      </div>
+      <div class="settings-actions">
+        <button id="save" class="primary" disabled>收藏到这里</button
+        ><button id="ai" disabled>AI 建议</button>
+      </div>
+      <p id="status" class="message" role="status"></p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

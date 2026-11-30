@@ -80,17 +80,11 @@
   "meta": {
     "101": {
       "zhTitle": "Chrome 扩展：书签 API",
-      "tags": [
-        "书签",
-        "Chrome"
-      ]
+      "tags": ["书签", "Chrome"]
     },
     "102": {
       "zhTitle": "Lucide：无障碍使用指南",
-      "tags": [
-        "图标",
-        "无障碍"
-      ]
+      "tags": ["图标", "无障碍"]
     }
   }
 }

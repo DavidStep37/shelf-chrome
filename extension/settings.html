@@ -1,5 +1,117 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设置</title><link rel="stylesheet" href="styles.css"></head><body><main class="settings-shell"><a href="index.html" class="back-link">返回</a><h1>设置</h1><form id="config-form">
-<section class="settings-section"><h2>阅读与外观</h2><div class="field"><label for="readingFolder">阅读清单文件夹</label><select id="readingFolder" required></select><small>选择已有的 ReadingList。包含子目录，按加入书签的时间倒序排列。</small></div><div class="field"><label for="theme">外观</label><select id="theme"><option value="dark">深色工作台</option><option value="light">浅色工作台</option></select></div><p class="muted">勾选已读只隐藏首页条目，Chrome 原书签会保留；可在「已读」中恢复。</p></section>
-<section class="settings-section"><h2>AI 服务</h2><div class="field"><label for="endpoint">Base URL</label><input id="endpoint" type="url" placeholder="https://你的服务商/v1" required><small>OpenAI 兼容接口；填写到 /v1，系统会追加 /chat/completions。也支持本机 localhost 服务。</small></div><div class="field"><label for="model">模型名称</label><input id="model" placeholder="填写服务商实际提供的模型 ID" autocomplete="off"></div><div class="field"><label for="apiKey">API Key</label><input id="apiKey" type="password" autocomplete="off" placeholder="只保存在本机扩展存储中"><small>不写入文件，不通过 Chrome Sync 同步。扩展本机存储不是系统密钥库，请使用有额度限制的专用 Key。</small></div><div class="field inline"><input id="aiEnabled" type="checkbox"><label for="aiEnabled">启用 AI 翻译、摘要和分类建议</label></div><p class="muted">启用后，新增公开书签的标题、去除参数的网址和目录名称会发送给你指定的服务商。使用收藏弹窗时，还会发送当前页简介与少量正文。现有阅读清单需点「整理中文标题」开始处理。不会读取所有网页正文。</p><div class="field inline"><input id="aiSearch" type="checkbox"><label for="aiSearch">输入停顿后，自动让 AI 扩展查询词</label></div><small class="muted">搜索词会发送给服务商。即时结果始终来自本地收藏，不搜索互联网。</small><div class="field"><label for="excludedHosts">不发送给 AI 的域名</label><textarea id="excludedHosts" spellcheck="false"></textarea><small>每行一个域名，自动包含其子域。本地网址默认排除。可添加公司、后台和私人站点。</small></div></section>
-<section class="settings-section"><h2>你的分类规则</h2><div class="field"><label for="rules">收藏时遵循的边界</label><textarea id="rules" rows="13"></textarea><small>分类建议使用实时文件夹树；这里描述目录之间的取舍标准。</small></div></section>
-<div class="settings-actions"><button class="primary" type="submit">保存设置</button><button id="test-api" type="button">测试连接</button><span id="status" class="message" role="status"></span></div></form><footer>启动设置：在 Chrome 设置 → 启动时，选择「打开新标签页」，即可在启动时进入拾页。</footer></main><script type="module" src="settings.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>设置</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="settings-shell">
+      <a href="index.html" class="back-link">返回</a>
+      <h1>设置</h1>
+      <form id="config-form">
+        <section class="settings-section">
+          <h2>阅读与外观</h2>
+          <div class="field">
+            <label for="readingFolder">阅读清单文件夹</label
+            ><select id="readingFolder" required></select
+            ><small
+              >选择已有的
+              ReadingList。包含子目录，按加入书签的时间倒序排列。</small
+            >
+          </div>
+          <div class="field">
+            <label for="theme">外观</label
+            ><select id="theme">
+              <option value="dark">深色工作台</option>
+              <option value="light">浅色工作台</option>
+            </select>
+          </div>
+          <p class="muted">
+            勾选已读只隐藏首页条目，Chrome 原书签会保留；可在「已读」中恢复。
+          </p>
+        </section>
+        <section class="settings-section">
+          <h2>AI 服务</h2>
+          <div class="field">
+            <label for="endpoint">Base URL</label
+            ><input
+              id="endpoint"
+              type="url"
+              placeholder="https://你的服务商/v1"
+              required
+            /><small
+              >OpenAI 兼容接口；填写到 /v1，系统会追加
+              /chat/completions。也支持本机 localhost 服务。</small
+            >
+          </div>
+          <div class="field">
+            <label for="model">模型名称</label
+            ><input
+              id="model"
+              placeholder="填写服务商实际提供的模型 ID"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label for="apiKey">API Key</label
+            ><input
+              id="apiKey"
+              type="password"
+              autocomplete="off"
+              placeholder="只保存在本机扩展存储中"
+            /><small
+              >不写入文件，不通过 Chrome Sync
+              同步。扩展本机存储不是系统密钥库，请使用有额度限制的专用
+              Key。</small
+            >
+          </div>
+          <div class="field inline">
+            <input id="aiEnabled" type="checkbox" /><label for="aiEnabled"
+              >启用 AI 翻译、摘要和分类建议</label
+            >
+          </div>
+          <p class="muted">
+            启用后，新增公开书签的标题、去除参数的网址和目录名称会发送给你指定的服务商。使用收藏弹窗时，还会发送当前页简介与少量正文。现有阅读清单需点「整理中文标题」开始处理。不会读取所有网页正文。
+          </p>
+          <div class="field inline">
+            <input id="aiSearch" type="checkbox" /><label for="aiSearch"
+              >输入停顿后，自动让 AI 扩展查询词</label
+            >
+          </div>
+          <small class="muted"
+            >搜索词会发送给服务商。即时结果始终来自本地收藏，不搜索互联网。</small
+          >
+          <div class="field">
+            <label for="excludedHosts">不发送给 AI 的域名</label
+            ><textarea id="excludedHosts" spellcheck="false"></textarea
+            ><small
+              >每行一个域名，自动包含其子域。本地网址默认排除。可添加公司、后台和私人站点。</small
+            >
+          </div>
+        </section>
+        <section class="settings-section">
+          <h2>你的分类规则</h2>
+          <div class="field">
+            <label for="rules">收藏时遵循的边界</label
+            ><textarea id="rules" rows="13"></textarea
+            ><small
+              >分类建议使用实时文件夹树；这里描述目录之间的取舍标准。</small
+            >
+          </div>
+        </section>
+        <div class="settings-actions">
+          <button class="primary" type="submit">保存设置</button
+          ><button id="test-api" type="button">测试连接</button
+          ><span id="status" class="message" role="status"></span>
+        </div>
+      </form>
+      <footer>
+        启动设置：在 Chrome 设置 →
+        启动时，选择「打开新标签页」，即可在启动时进入拾页。
+      </footer>
+    </main>
+    <script type="module" src="settings.js"></script>
+  </body>
+</html>

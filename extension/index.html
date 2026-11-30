@@ -1,6 +1,101 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="阅读列表与收藏搜索"><title>Reading list</title><link rel="stylesheet" href="styles.css"></head><body>
-<div class="shell"><main>
-
-
-<section id="reading-section" class="workspace" aria-label="阅读清单"><div class="section-head"><div class="title-line"><h1>Reading list</h1><span id="reading-count" class="count"></span></div><div class="section-actions"><button id="enrich" class="icon-button" aria-label="整理中文标题" title="整理中文标题"><img class="icon" src="icons/languages.svg" alt=""></button><button id="view-done" class="text-button">已读</button></div></div><div id="reading-list" class="reading-list"><p class="empty">读取中…</p></div></section>
-</main></div><section class="search-panel" aria-label="搜索全部收藏"><section id="search-section" class="workspace results-popover" hidden aria-label="收藏搜索结果"><div class="section-head"><h2>搜索结果 <span id="result-count" class="count"></span></h2><button id="clear-search" class="text-button">关闭结果</button></div><div class="filter-line"><label for="folder-filter">范围</label><div class="select-control"><select id="folder-filter"><option value="">全部收藏</option></select><img class="icon select-chevron" src="icons/chevron-down.svg" alt=""></div><span id="search-status" class="muted" role="status"></span></div><div id="results" class="results"></div></section><div class="search-toolbar"><div class="dock-surface" aria-hidden="true"></div><div class="searchbox"><img class="icon" src="icons/search.svg" alt=""><input id="search" type="search" aria-controls="search-section" aria-expanded="false" aria-label="搜索全部收藏" placeholder="搜索全部收藏…" autocomplete="off"><kbd title="按 / 聚焦搜索框">/</kbd></div><div class="dock-controls"><button id="understand" class="text-button">AI 扩展查询</button><button id="theme" class="icon-button" aria-label="切换明暗主题" title="切换明暗主题"><img class="icon" src="icons/sun.svg" alt=""></button><button id="settings" class="icon-button" aria-label="设置" title="设置"><img class="icon" src="icons/settings-2.svg" alt=""></button></div></div></section><div id="toast" class="toast" role="status" hidden><span></span><button hidden>撤销</button></div><noscript>请启用 JavaScript 以读取收藏。</noscript><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="阅读列表与收藏搜索" />
+    <title>Reading list</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <main>
+        <section id="reading-section" class="workspace" aria-label="阅读清单">
+          <div class="section-head">
+            <div class="title-line">
+              <h1>Reading list</h1>
+              <span id="reading-count" class="count"></span>
+            </div>
+            <div class="section-actions">
+              <button
+                id="enrich"
+                class="icon-button"
+                aria-label="整理中文标题"
+                title="整理中文标题"
+              >
+                <img class="icon" src="icons/languages.svg" alt="" /></button
+              ><button id="view-done" class="text-button">已读</button>
+            </div>
+          </div>
+          <div id="reading-list" class="reading-list">
+            <p class="empty">读取中…</p>
+          </div>
+        </section>
+      </main>
+    </div>
+    <section class="search-panel" aria-label="搜索全部收藏">
+      <section
+        id="search-section"
+        class="workspace results-popover"
+        hidden
+        aria-label="收藏搜索结果"
+      >
+        <div class="section-head">
+          <h2>搜索结果 <span id="result-count" class="count"></span></h2>
+          <button id="clear-search" class="text-button">关闭结果</button>
+        </div>
+        <div class="filter-line">
+          <label for="folder-filter">范围</label>
+          <div class="select-control">
+            <select id="folder-filter">
+              <option value="">全部收藏</option></select
+            ><img
+              class="icon select-chevron"
+              src="icons/chevron-down.svg"
+              alt=""
+            />
+          </div>
+          <span id="search-status" class="muted" role="status"></span>
+        </div>
+        <div id="results" class="results"></div>
+      </section>
+      <div class="search-toolbar">
+        <div class="dock-surface" aria-hidden="true"></div>
+        <div class="searchbox">
+          <img class="icon" src="icons/search.svg" alt="" /><input
+            id="search"
+            type="search"
+            aria-controls="search-section"
+            aria-expanded="false"
+            aria-label="搜索全部收藏"
+            placeholder="搜索全部收藏…"
+            autocomplete="off"
+          /><kbd title="按 / 聚焦搜索框">/</kbd>
+        </div>
+        <div class="dock-controls">
+          <button id="understand" class="text-button">AI 扩展查询</button
+          ><button
+            id="theme"
+            class="icon-button"
+            aria-label="切换明暗主题"
+            title="切换明暗主题"
+          >
+            <img class="icon" src="icons/sun.svg" alt="" /></button
+          ><button
+            id="settings"
+            class="icon-button"
+            aria-label="设置"
+            title="设置"
+          >
+            <img class="icon" src="icons/settings-2.svg" alt="" />
+          </button>
+        </div>
+      </div>
+    </section>
+    <div id="toast" class="toast" role="status" hidden>
+      <span></span><button hidden>撤销</button>
+    </div>
+    <noscript>请启用 JavaScript 以读取收藏。</noscript>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
