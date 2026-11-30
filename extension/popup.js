@@ -3,10 +3,12 @@ import {
   flatten,
   localSuggest,
   safeURL,
+  sameURL,
   clean,
   host,
 } from "./core.js";
 import { platform, isExtension } from "./platform.js";
+import { readConfig, setMeta } from "./store.js";
 const $ = (s) => document.querySelector(s);
 let page,
   folders = [],
@@ -69,15 +71,12 @@ $("#save").onclick = async () => {
         title: page.title,
         url: page.url,
       });
-    if (aiResult) {
-      const { meta = {} } = await platform.get(["meta"]);
-      await platform.set({
-        meta: {
-          ...meta,
-          [saved.id]: { ...aiResult, url: page.url, originalTitle: page.title },
-        },
+    if (aiResult)
+      await setMeta(platform.area, saved.id, {
+        ...aiResult,
+        url: saved.url || page.url,
+        originalTitle: saved.title || page.title,
       });
-    }
     existing = saved;
     status("已保存到 " + clean(folders.find((f) => f.id === folder).path));
     b.textContent = "已收藏";
@@ -89,12 +88,13 @@ $("#save").onclick = async () => {
 };
 (async () => {
   try {
-    const [tree, data] = await Promise.all([
+    const [tree, cfg] = await Promise.all([
       platform.tree(),
-      platform.get(["config"]),
+      readConfig(platform.area),
     ]);
-    folders = flatten(tree).folders;
-    config = { ...DEFAULTS, ...data.config };
+    const flat = flatten(tree);
+    folders = flat.folders;
+    config = cfg;
     document.documentElement.dataset.theme = config.theme;
     if (isExtension) {
       const [tab] = await chrome.tabs.query({
@@ -116,7 +116,7 @@ $("#save").onclick = async () => {
         });
         Object.assign(page, capture?.result);
       } catch {}
-      existing = flatten(tree).bookmarks.find((b) => b.url === page.url);
+      existing = flat.bookmarks.find((b) => sameURL(b.url, page.url));
     } else
       page = {
         title: "React Micro-Interaction Components — interior.dev",
@@ -126,7 +126,7 @@ $("#save").onclick = async () => {
     $("#page-url").textContent = host(page.url);
     const select = $("#target-folder");
     for (const f of folders) select.add(new Option(clean(f.path), f.id));
-    const best = localSuggest(page, folders)[0];
+    const best = localSuggest(page, folders, flat.bookmarks)[0];
     if (existing) select.value = existing.parentId;
     else if (best) select.value = best.id;
     $("#suggested-folder").textContent = clean(

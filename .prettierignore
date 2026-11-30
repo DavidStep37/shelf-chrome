@@ -1,3 +1,4 @@
 dist/
 node_modules/
 extension/icons/
+package-lock.json

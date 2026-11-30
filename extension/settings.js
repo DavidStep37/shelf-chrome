@@ -1,5 +1,6 @@
 import { DEFAULTS, flatten, clean } from "./core.js";
 import { platform, isExtension } from "./platform.js";
+import { readConfig, patchConfig } from "./store.js";
 const $ = (s) => document.querySelector(s),
   fields = Object.keys(DEFAULTS);
 function status(message, error = false) {
@@ -15,8 +16,14 @@ function values() {
   return c;
 }
 async function save() {
-  const cfg = values(),
+  const cfg = values();
+  if (!cfg.endpoint && !cfg.aiEnabled) cfg.endpoint = DEFAULTS.endpoint;
+  let url;
+  try {
     url = new URL(cfg.endpoint);
+  } catch {
+    throw Error("请填写有效的 Base URL，例如 https://api.openai.com/v1");
+  }
   if (
     url.protocol !== "https:" &&
     !["localhost", "127.0.0.1"].includes(url.hostname)
@@ -33,10 +40,31 @@ async function save() {
     });
     if (!granted) throw Error("没有获得 API 域名访问权限，设置尚未保存");
   }
-  await platform.set({ config: cfg });
+  await patchConfig(platform.area, cfg);
   document.documentElement.dataset.theme = cfg.theme;
   status(isExtension ? "已保存" : "预览设置已保存；API 在扩展中生效");
   return cfg;
+}
+// Background queue health: pending items, pause reason and recent failures.
+function showQueue(queue, lastAIError) {
+  const box = $("#queue-status");
+  if (!box) return;
+  const parts = [];
+  const pending = queue?.items?.length || 0;
+  const failed = Object.keys(queue?.failed || {}).length;
+  if (pending) parts.push(`后台队列还有 ${pending} 条待整理`);
+  if (queue?.pausedUntil > Date.now())
+    parts.push(
+      `已暂停至 ${new Date(queue.pausedUntil).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}，保存设置或测试连接可立即恢复`,
+    );
+  if (failed)
+    parts.push(`${failed} 条多次失败后已跳过，点「整理中文标题」可重试`);
+  if (lastAIError?.message)
+    parts.push(
+      `最近错误：${lastAIError.message}（${new Date(lastAIError.at).toLocaleString("zh-CN")}）`,
+    );
+  box.textContent = parts.join("。");
+  box.hidden = !parts.length;
 }
 $("#config-form").onsubmit = async (e) => {
   e.preventDefault();
@@ -62,11 +90,11 @@ $("#test-api").onclick = async () => {
 };
 (async () => {
   try {
-    const [tree, data] = await Promise.all([
+    const [tree, cfg, { lastAIError, queue }] = await Promise.all([
       platform.tree(),
-      platform.get(["config"]),
+      readConfig(platform.area),
+      platform.area.get(["lastAIError", "queue"]),
     ]);
-    const cfg = { ...DEFAULTS, ...data.config };
     const select = $("#readingFolder");
     select.add(new Option("请选择阅读清单文件夹", ""));
     for (const f of flatten(tree).folders)
@@ -77,6 +105,7 @@ $("#test-api").onclick = async () => {
       else input.value = cfg[k];
     }
     document.documentElement.dataset.theme = cfg.theme;
+    showQueue(queue, lastAIError);
   } catch (e) {
     status(e.message, true);
   }

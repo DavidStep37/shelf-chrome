@@ -57,7 +57,12 @@
           </div>
           <span id="search-status" class="muted" role="status"></span>
         </div>
-        <div id="results" class="results"></div>
+        <div
+          id="results"
+          class="results"
+          role="listbox"
+          aria-label="搜索结果"
+        ></div>
       </section>
       <div class="search-toolbar">
         <div class="dock-surface" aria-hidden="true"></div>
@@ -65,6 +70,8 @@
           <img class="icon" src="icons/search.svg" alt="" /><input
             id="search"
             type="search"
+            role="combobox"
+            aria-autocomplete="list"
             aria-controls="search-section"
             aria-expanded="false"
             aria-label="搜索全部收藏"

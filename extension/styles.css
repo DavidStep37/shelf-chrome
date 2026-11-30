@@ -1011,3 +1011,15 @@ textarea {
   outline: 2px solid var(--color-focus);
   outline-offset: 4px;
 }
+
+.results-popover .result-row {
+  margin-inline: calc(-1 * var(--space-sm));
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius);
+}
+.results-popover .result-row.is-active {
+  background: var(--color-paper-3);
+}
+.results-popover .result-row.is-active .item-link {
+  color: var(--color-accent);
+}

@@ -33,4 +33,11 @@ for (const name of fs.readdirSync(root).filter((n) => n.endsWith(".html"))) {
       throw Error(`Missing HTML resource: ${name} -> ${match[1]}`);
   }
 }
-console.log("Manifest, JavaScript syntax and HTML resources checked.");
+// Every relative ES module import must resolve inside the extension.
+for (const name of fs.readdirSync(root).filter((n) => n.endsWith(".js"))) {
+  const src = fs.readFileSync(path.join(root, name), "utf8");
+  for (const match of src.matchAll(/from\s+"(\.[^"]+)"/g))
+    if (!fs.existsSync(path.join(root, match[1])))
+      throw Error(`Missing import: ${name} -> ${match[1]}`);
+}
+console.log("Manifest, JavaScript syntax, imports and HTML resources checked.");

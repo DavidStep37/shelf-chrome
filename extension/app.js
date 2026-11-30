@@ -1,5 +1,4 @@
 import {
-  DEFAULTS,
   flatten,
   readingItems,
   search,
@@ -8,9 +7,14 @@ import {
   norm,
   clean,
 } from "./core.js";
-import { platform, isExtension } from "./platform.js";
+import { platform } from "./platform.js";
+import { readState, applyChanges, setDone, patchConfig } from "./store.js";
 import { icon } from "./icons.js";
 import { setupDock } from "./search-motion.js";
+
+const area = platform.area;
+const RESULT_LIMIT = 100;
+const PAINT_CACHE = "shelf-first-paint";
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -18,18 +22,14 @@ const el = (tag, cls, text) => {
   if (text != null) n.textContent = text;
   return n;
 };
-let state = {
-    bookmarks: [],
-    folders: [],
-    meta: {},
-    done: {},
-    config: DEFAULTS,
-  },
+let state = null,
   showDone = false,
   expanded = [],
   version = 0,
+  active = -1,
   timer,
   toastTimer,
+  lastError = null,
   searchDismissed = false;
 const dock = setupDock({
   onDismiss: () => {
@@ -54,30 +54,50 @@ function toast(message, undo) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (box.hidden = true), 6500);
 }
-function applyTheme() {
-  document.documentElement.dataset.theme = state.config.theme;
-  $("#theme").replaceChildren(
-    icon(state.config.theme === "dark" ? "sun" : "moon"),
-  );
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("#theme").replaceChildren(icon(theme === "dark" ? "sun" : "moon"));
 }
-function displayDate(t) {
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "short",
-    day: "numeric",
-  }).format(t || Date.now());
-}
-function link(b, text) {
+const dateFormat = new Intl.DateTimeFormat("zh-CN", {
+  month: "short",
+  day: "numeric",
+});
+function link(url, text) {
   const a = el("a", "item-link", text);
-  a.href = safeURL(b.url);
+  a.href = safeURL(url);
   a.target = "_blank";
   a.rel = "noopener noreferrer";
   return a;
 }
-function renderReading() {
+
+// The reading list is rendered from a small serialisable view, which is also
+// cached so the next new tab can paint it before storage and bookmarks load.
+function readingView() {
+  const folder = state.folders.find((f) => f.id === state.config.readingFolder);
+  if (!folder) return { theme: state.config.theme, missing: true };
+  const items = readingItems(state.bookmarks, folder.id, state.done, showDone);
+  return {
+    theme: state.config.theme,
+    showDone,
+    items: items.map((b) => {
+      const m = state.meta[b.id] || {};
+      return {
+        id: b.id,
+        title: b.title,
+        url: b.url,
+        dateAdded: b.dateAdded,
+        zhTitle: m.zhTitle || "",
+        summary: m.summary || "",
+      };
+    }),
+  };
+}
+function paintReading(view) {
   const box = $("#reading-list");
   box.replaceChildren();
-  const folder = state.folders.find((f) => f.id === state.config.readingFolder);
-  if (!folder) {
+  $("#view-done").textContent = view.showDone ? "返回未读" : "已读";
+  if (view.missing) {
+    $("#reading-count").textContent = "";
     box.append(
       el(
         "p",
@@ -87,82 +107,104 @@ function renderReading() {
     );
     return;
   }
-  const items = readingItems(state.bookmarks, folder.id, state.done, showDone);
-  $("#reading-count").textContent = String(items.length);
-  $("#view-done").textContent = showDone ? "返回未读" : "已读";
-  if (!items.length) {
+  $("#reading-count").textContent = String(view.items.length);
+  if (!view.items.length) {
     box.append(
       el(
         "p",
         "empty",
-        showDone
+        view.showDone
           ? "还没有已读内容。"
           : "清单读完了。下次遇到好文章，存进 ReadingList 就会出现在这里。",
       ),
     );
     return;
   }
-  for (const [i, b] of items.entries()) {
-    const m = state.meta[b.id] || {},
-      row = el("article", "reading-row");
+  for (const b of view.items) {
+    const row = el("article", "reading-row");
     row.dataset.bookmarkId = b.id;
     const content = el("div", "reading-content");
-    content.append(link(b, m.zhTitle || b.title));
-    if (m.zhTitle && m.zhTitle !== b.title)
+    content.append(link(b.url, b.zhTitle || b.title));
+    if (b.zhTitle && b.zhTitle !== b.title)
       content.append(el("p", "original-title", b.title));
-    if (m.summary) content.append(el("p", "summary", m.summary));
+    if (b.summary) content.append(el("p", "summary", b.summary));
     const meta = el("div", "item-meta");
     meta.append(el("span", "domain", host(b.url)));
-    const time = el("time", "", displayDate(b.dateAdded));
+    const time = el("time", "", dateFormat.format(b.dateAdded || Date.now()));
     time.dateTime = new Date(b.dateAdded || Date.now()).toISOString();
     meta.append(time);
-    if (!m.zhTitle) meta.append(el("span", "translation-note", "原始标题"));
+    if (!b.zhTitle) meta.append(el("span", "translation-note", "原始标题"));
     content.append(meta);
     const check = el("button", "check-button");
-    check.append(icon(showDone ? "undo-2" : "check"));
-    check.title = showDone ? "恢复为未读" : "标记已读（保留原书签）";
+    check.dataset.id = b.id;
+    check.append(icon(view.showDone ? "undo-2" : "check"));
+    check.title = view.showDone ? "恢复为未读" : "标记已读（保留原书签）";
     check.setAttribute(
       "aria-label",
-      `${showDone ? "恢复为未读" : "标记已读"}：${m.zhTitle || b.title}`,
+      `${view.showDone ? "恢复为未读" : "标记已读"}：${b.zhTitle || b.title}`,
     );
-    check.onclick = async () => {
-      try {
-        const latest = await platform.get(["done"]);
-        const old = { ...latest.done };
-        const done = { ...old };
-        if (showDone) delete done[b.id];
-        else done[b.id] = Date.now();
-        state.done = done;
-        await platform.set({ done });
-        renderReading();
-        toast(showDone ? "已恢复为未读" : "已读，原书签已保留", async () => {
-          const data = await platform.get(["done"]);
-          const next = { ...data.done };
-          if (old[b.id]) next[b.id] = old[b.id];
-          else delete next[b.id];
-          await platform.set({ done: next });
-        });
-      } catch (e) {
-        toast(e.message);
-      }
-    };
     row.append(content, check);
     box.append(row);
   }
 }
+function renderReading() {
+  if (!state) return;
+  const view = readingView();
+  paintReading(view);
+  if (!showDone)
+    try {
+      localStorage.setItem(PAINT_CACHE, JSON.stringify(view));
+    } catch {}
+}
+async function toggleDone(id) {
+  const old = state.done[id];
+  const next = showDone ? undefined : Date.now();
+  try {
+    if (next) state.done[id] = next;
+    else delete state.done[id];
+    renderReading();
+    await setDone(area, id, next);
+    toast(showDone ? "已恢复为未读" : "已读，原书签已保留", () =>
+      setDone(area, id, old).catch((e) => toast(e.message)),
+    );
+  } catch (e) {
+    toast(e.message);
+  }
+}
+$("#reading-list").addEventListener("click", (e) => {
+  const button = e.target.closest(".check-button");
+  if (button && state) toggleDone(button.dataset.id);
+});
+
+function setActive(i) {
+  const rows = [...$("#results").querySelectorAll(".result-row")];
+  rows[active]?.classList.remove("is-active");
+  active = rows.length ? Math.max(0, Math.min(i, rows.length - 1)) : -1;
+  const row = rows[active];
+  const input = $("#search");
+  if (!row) return input.removeAttribute("aria-activedescendant");
+  row.classList.add("is-active");
+  input.setAttribute("aria-activedescendant", row.id);
+  row.scrollIntoView({ block: "nearest" });
+}
 function renderSearch() {
   const query = $("#search").value.trim(),
     filter = $("#folder-filter").value;
-  const active = Boolean(query || filter) && !searchDismissed;
-  dock.showResults(active);
-  if (!active) return;
+  const show = Boolean(state) && Boolean(query || filter) && !searchDismissed;
+  dock.showResults(show);
+  if (!show) return;
   const start = performance.now();
   const matches = search(state.bookmarks, state.meta, query, filter, expanded);
   $("#result-count").textContent = String(matches.length);
+  const ms = Math.max(1, Math.round(performance.now() - start));
   $("#search-status").textContent =
-    `${Math.max(1, Math.round(performance.now() - start))} ms`;
+    matches.length > RESULT_LIMIT
+      ? `显示前 ${RESULT_LIMIT} 条 · ${ms} ms`
+      : `${ms} ms`;
   const box = $("#results");
   box.replaceChildren();
+  active = -1;
+  $("#search").removeAttribute("aria-activedescendant");
   if (!matches.length) {
     box.append(
       el(
@@ -173,11 +215,13 @@ function renderSearch() {
     );
     return;
   }
-  for (const b of matches.slice(0, 100)) {
+  for (const [i, b] of matches.slice(0, RESULT_LIMIT).entries()) {
     const m = state.meta[b.id] || {},
       row = el("article", "result-row");
+    row.id = `result-${i}`;
+    row.setAttribute("role", "option");
     const body = el("div", "result-content");
-    body.append(link(b, m.zhTitle || b.title));
+    body.append(link(b.url, m.zhTitle || b.title));
     if (m.summary) body.append(el("p", "summary", m.summary));
     const meta = el("div", "item-meta");
     meta.append(
@@ -190,6 +234,7 @@ function renderSearch() {
     row.append(body, arrow);
     box.append(row);
   }
+  if (query) setActive(0);
 }
 function renderCategories() {
   const filter = $("#folder-filter"),
@@ -199,41 +244,63 @@ function renderCategories() {
     filter.add(new Option(clean(f.path), f.id));
   filter.value = old;
 }
+function renderEnrich() {
+  const c = state.config;
+  $("#enrich").title = !c.aiEnabled
+    ? "配置 AI 后整理中文标题"
+    : lastError
+      ? `整理中文标题（上次出错：${lastError.message}）`
+      : "整理中文标题";
+}
+
+async function loadTree() {
+  Object.assign(state, flatten(await platform.tree()));
+  renderCategories();
+  renderReading();
+  renderSearch();
+}
 async function load() {
   try {
-    const [tree, data] = await Promise.all([
+    const [tree, data, extra] = await Promise.all([
       platform.tree(),
-      platform.get(["config", "meta", "done"]),
+      readState(area),
+      area.get("lastAIError"),
     ]);
-    state = {
-      ...flatten(tree),
-      ...data,
-      config: { ...DEFAULTS, ...data.config },
-      meta: data.meta || {},
-      done: data.done || {},
-    };
+    state = { ...flatten(tree), ...data };
     if (!state.config.readingFolder) {
       const f = state.folders.find((f) =>
         /reading\s*list|阅读清单/i.test(norm(f.title)),
       );
-      if (f) {
-        state.config.readingFolder = f.id;
-        await platform.set({ config: state.config });
-      }
+      if (f) state.config = await patchConfig(area, { readingFolder: f.id });
     }
-    applyTheme();
+    applyTheme(state.config.theme);
     renderCategories();
     renderReading();
     renderSearch();
-    $("#enrich").title = state.config.aiEnabled
-      ? "整理中文标题"
-      : "配置 AI 后整理中文标题";
+    lastError = extra.lastAIError || null;
+    renderEnrich();
   } catch (e) {
     $("#reading-list").replaceChildren(
       el("p", "empty", `读取失败：${e.message}`),
     );
   }
 }
+function onStorage(changes) {
+  if (!state) return;
+  const kinds = applyChanges(state, changes);
+  if (kinds.has("config")) {
+    applyTheme(state.config.theme);
+    renderEnrich();
+  }
+  if (changes.lastAIError) {
+    lastError = changes.lastAIError.newValue || null;
+    renderEnrich();
+  }
+  if (kinds.has("meta") || kinds.has("done") || kinds.has("config"))
+    renderReading();
+  if (kinds.has("meta") || kinds.has("config")) renderSearch();
+}
+
 async function expandQuery() {
   const q = $("#search").value.trim();
   if (!q) return;
@@ -258,9 +325,15 @@ async function expandQuery() {
 
 $("#settings").onclick = () => platform.settings();
 $("#theme").onclick = async () => {
-  state.config.theme = state.config.theme === "dark" ? "light" : "dark";
-  applyTheme();
-  await platform.set({ config: state.config });
+  if (!state) return;
+  const theme = state.config.theme === "dark" ? "light" : "dark";
+  state.config.theme = theme;
+  applyTheme(theme);
+  try {
+    await patchConfig(area, { theme });
+  } catch (e) {
+    toast(e.message);
+  }
 };
 $("#search").oninput = () => {
   searchDismissed = false;
@@ -269,7 +342,7 @@ $("#search").oninput = () => {
   renderSearch();
   clearTimeout(timer);
   if (
-    state.config.aiEnabled &&
+    state?.config.aiEnabled &&
     state.config.aiSearch &&
     $("#search").value.trim()
   )
@@ -279,6 +352,29 @@ $("#search").oninput = () => {
   else url.searchParams.delete("q");
   history.replaceState(null, "", url);
 };
+// ↑/↓ move through results, Enter opens the highlighted one (like a click),
+// Cmd/Ctrl+Enter opens it in a background tab.
+$("#search").addEventListener("keydown", (e) => {
+  if (e.isComposing || $("#search-section").hidden) return;
+  const rows = $("#results").querySelectorAll(".result-row");
+  if (!rows.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    setActive(active < 0 ? 0 : (active + step + rows.length) % rows.length);
+  } else if (e.key === "Enter") {
+    const a = rows[Math.max(active, 0)].querySelector("a");
+    if (!a) return;
+    e.preventDefault();
+    if ((e.metaKey || e.ctrlKey) && globalThis.chrome?.tabs)
+      chrome.tabs.create({ url: a.href, active: false });
+    else a.click();
+  }
+});
+$("#results").addEventListener("pointermove", (e) => {
+  const row = e.target.closest(".result-row");
+  if (row) setActive(Number(row.id.slice(7)));
+});
 $("#understand").onclick = expandQuery;
 $("#folder-filter").onchange = () => {
   searchDismissed = false;
@@ -306,24 +402,36 @@ $("#view-done").onclick = () => {
 };
 $("#enrich").onclick = async () => {
   try {
-    if (
-      !state.config.aiEnabled ||
-      !state.config.apiKey ||
-      !state.config.model
-    ) {
+    const c = state?.config;
+    if (!c?.aiEnabled || !c.apiKey || !c.model) {
       platform.settings();
       return;
     }
-    await platform.message({ type: "queueReading" });
-    toast("已加入后台队列，中文标题会陆续更新");
+    const { queued } = await platform.message({ type: "queueReading" });
+    toast(
+      queued
+        ? `已将 ${queued} 条加入后台队列，中文标题会陆续更新`
+        : "阅读清单都已整理过",
+    );
   } catch (e) {
     toast(e.message);
   }
 };
+
 $("#search").value = new URL(location.href).searchParams.get("q") || "";
+try {
+  const cached = JSON.parse(localStorage.getItem(PAINT_CACHE) || "null");
+  if (cached) {
+    applyTheme(cached.theme);
+    paintReading(cached);
+  }
+} catch {}
 let refresh;
-platform.watch(() => {
-  clearTimeout(refresh);
-  refresh = setTimeout(load, 120);
+platform.watch({
+  onStorage,
+  onBookmarks() {
+    clearTimeout(refresh);
+    refresh = setTimeout(() => state && loadTree(), 120);
+  },
 });
 load();
