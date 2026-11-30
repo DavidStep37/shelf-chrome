@@ -1,6 +1,6 @@
 {
   "name": "shelf-chrome",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A personal Chrome new tab with a reading queue, local bookmark search and optional AI classification.",

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "拾页 Shelf",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "阅读清单、即时收藏检索，以及遵循个人分类体系的收藏建议。",
   "permissions": [
     "bookmarks",
